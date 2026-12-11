@@ -395,6 +395,11 @@ changes (where available).
   megabytes on each run. The correction is also more precise on x86,
   where it could be up to 0.3 px off, or 0.6 px when distorting.
 
+- On macOS, darktable and darktable-cli start and quit faster. Loading
+  the processing modules takes a third of the time it did, and
+  quitting no longer waits for each of them to be unloaded: close to a
+  second saved per run on an Apple M4 Pro.
+
 ## Documentation updates
 
 - The stable documentation for 5.8 can be found [here](https://docs.darktable.org/usermanual/5.8/en/)

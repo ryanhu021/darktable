@@ -19,6 +19,7 @@
 #pragma once
 
 #include <glib.h>
+#include <gmodule.h>
 
 GList *dt_module_load_modules(const char *subdir,
                               const size_t module_size,
@@ -27,6 +28,21 @@ GList *dt_module_load_modules(const char *subdir,
                                                     const char *plugin_name),
                               void (*init_module)(void *module),
                               gint (*sort_modules)(gconstpointer a, gconstpointer b));
+
+#ifdef __APPLE__
+// dlsym() on the handle g_module_open() returns goes on to search every
+// library the plugin links: about 0.2 ms for each function a plugin does not
+// implement, which is most of the time it takes to load the plugins. the
+// handle returned here limits the search to the plugin itself. it is never
+// closed, so the plugin has to be resident
+void *dt_module_symbols_open(const char *libname);
+// same contract as g_module_symbol(), which is what looks the function up
+// when dt_module_symbols_open() could not provide a handle
+gboolean dt_module_symbol(GModule *module,
+                          void *symbols,
+                          const char *name,
+                          gpointer *symbol);
+#endif
 
 // clang-format off
 // modelines: These editor modelines have been set for all relevant files by tools/update_modelines.py

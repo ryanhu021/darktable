@@ -18,6 +18,7 @@
 
 #include "common/darktable.h"
 #include "common/file_location.h"
+#include "common/module.h"
 #include "control/conf.h"
 #include "control/control.h"
 #include "control/signal.h"

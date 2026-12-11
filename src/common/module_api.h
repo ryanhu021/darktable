@@ -25,15 +25,30 @@
 #undef FULL_API_H
 
 #ifdef INCLUDE_API_FROM_MODULE_LOAD
+  // the functions a plugin may leave out, see dt_module_symbols_open()
+  #undef DT_MODULE_API_SYMBOL
+  #ifdef __APPLE__
+    #define DT_MODULE_API_SYMBOL(function_name) \
+        dt_module_symbol(module->module, module_api_symbols, #function_name, \
+                         (gpointer) & (module->function_name))
+  #else
+    #define DT_MODULE_API_SYMBOL(function_name) \
+        g_module_symbol(module->module, #function_name, (gpointer) & (module->function_name))
+  #endif
+
   #define OPTIONAL(return_type, function_name, ...) \
-      if(!g_module_symbol(module->module, #function_name, (gpointer) & (module->function_name))) \
+      if(!DT_MODULE_API_SYMBOL(function_name)) \
           module->function_name = NULL
   #define REQUIRED(return_type, function_name, ...) \
       if(!g_module_symbol(module->module, #function_name, (gpointer) & (module->function_name))) \
           goto api_h_error
   #define DEFAULT(return_type, function_name, ...) \
-      if(!g_module_symbol(module->module, #function_name, (gpointer) & (module->function_name))) \
+      if(!DT_MODULE_API_SYMBOL(function_name)) \
           module->function_name = default_ ## function_name
+
+#ifdef __APPLE__
+  void *module_api_symbols = NULL;
+#endif
 
   dt_print(DT_DEBUG_CONTROL,
            "[" INCLUDE_API_FROM_MODULE_LOAD "] loading '%s' from %s",
@@ -42,6 +57,13 @@
   module->module = g_module_open(libname, G_MODULE_BIND_LAZY | G_MODULE_BIND_LOCAL);
   if(!module->module)
     goto api_h_error;
+
+#ifdef __APPLE__
+  // plugins are only closed on exit, where dyld takes over 2 ms to unload
+  // each one of them
+  g_module_make_resident(module->module);
+  module_api_symbols = dt_module_symbols_open(libname);
+#endif
 
   int (*version)();
   if(!g_module_symbol(module->module, "dt_module_dt_version", (gpointer) & (version)))

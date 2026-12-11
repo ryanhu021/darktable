@@ -19,6 +19,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <gmodule.h>
+#ifdef __APPLE__
+#include <dlfcn.h>
+#endif
 
 #include "config.h"
 #include "common/file_location.h"
@@ -73,6 +76,25 @@ GList *dt_module_load_modules(const char *subdir,
 
  return plugin_list;
 }
+
+#ifdef __APPLE__
+void *dt_module_symbols_open(const char *libname)
+{
+  // the plugin is loaded already, this only gets a second handle to it
+  return dlopen(libname, RTLD_LAZY | RTLD_LOCAL | RTLD_FIRST | RTLD_NOLOAD);
+}
+
+gboolean dt_module_symbol(GModule *module,
+                          void *symbols,
+                          const char *name,
+                          gpointer *symbol)
+{
+  if(!symbols) return g_module_symbol(module, name, symbol);
+
+  *symbol = dlsym(symbols, name);
+  return *symbol != NULL;
+}
+#endif
 
 // clang-format off
 // modelines: These editor modelines have been set for all relevant files by tools/update_modelines.py
